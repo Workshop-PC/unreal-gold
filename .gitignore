@@ -1,0 +1,5 @@
+dev-archive/**/obj/
+dev-archive/**/gen/
+dev-archive/**/build/
+dev-archive/**/deploy/
+__pycache__/
