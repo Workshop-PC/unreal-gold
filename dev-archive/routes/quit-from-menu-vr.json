@@ -1,0 +1,30 @@
+{
+ "schema": "menu-o-matic/1",
+ "game": "Unreal Gold",
+ "window": "=Unreal",
+ "route": "quit-vr",
+ "steps": [
+  {
+   "click": [
+    0.012,
+    0.01
+   ]
+  },
+  {
+   "click": [
+    0.018,
+    0.169
+   ]
+  },
+  {
+   "click": [
+    0.29,
+    0.528
+   ]
+  }
+ ],
+ "checkpoints": {},
+ "from": "mainmenu",
+ "to": "closed",
+ "what": "Quit while ugvr stereo runs with bEyeRect: menus are laid out in the 713x720 eye rect and the menu reads mouse X scaled by rect width / window width (0.557), so Yes sits at window x 0.29. Game and Quit (near the left edge) still match. Open the menu with Esc first. Verified 2026-11-24 b011."
+}

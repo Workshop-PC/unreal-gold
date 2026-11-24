@@ -37,15 +37,12 @@ inline void ugvr_eye_basis_ue(const float q[4], UgvrV3& f, UgvrV3& r, UgvrV3& u)
 // Eye position in UE axes (units: metres, multiply by UUPerMetre).
 inline UgvrV3 ugvr_eye_pos_ue(const float p[3]) { return ugvr_xr2ue(UgvrV3{ p[0], p[1], p[2] }); }
 
-static const double UGVR_MIN_HALF_TAN = 0.01;   // about 0.6 deg half angle
-static const double UGVR_MAX_HALF_TAN = 11.43;  // about 85 deg half angle (FovAngle 170, the engine's own SetDesiredFOV clamp)
-
 // Symmetric superset of an asymmetric OpenXR fov (L R U D radians): the half-width tangent.
 inline double ugvr_superset_tan(const float fov[4])
 {
 	double a = tan(-(double)fov[0]), b = tan((double)fov[1]);
 	double t = a > b ? a : b;
-	if (t < UGVR_MIN_HALF_TAN) t = UGVR_MIN_HALF_TAN;
-	if (t > UGVR_MAX_HALF_TAN) t = UGVR_MAX_HALF_TAN;
+	if (t < 0.01) t = 0.01;            // about 0.6 deg half angle
+	if (t > 11.43) t = 11.43;          // about 85 deg half angle (FovAngle 170, the engine's own SetDesiredFOV clamp)
 	return t;
 }

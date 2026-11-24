@@ -38,13 +38,29 @@ Every claim carries a tag saying how well it is known: [verified-live YYYY-MM-DD
 ## 3. Where things are
 
 - Our files (build store `builds/unreal-gold`): `System64\d3d11.dll` (ugvr proxy, source `dev-archive/ugvr`),
-  `System64\ugvr\` (ugvr.ini, openxr_loader.dll, ugvr.log). Engine half (stage 1, being built): `System64\UGVR.dll`.
+  `System64\ugvr\` (ugvr.ini, openxr_loader.dll, ugvr.log), `System64\UGVR.dll` (engine half, MSVC, source
+  `dev-archive/ugvr-native`; settings in `Unreal.ini [UGVR.VRGameEngine]`: bStereo, UUPerMetre=50, bNoRoll,
+  bYawOnly, bEyeRect). The engine class stays `Engine.GameEngine`.
 - The ugvr proxy: OpenXR session on its own D3D11 device and thread (ported from hard-reset hrvr), eye pictures handed
   over through keyed-mutex shared textures; `runtime_json` in ugvr.ini points this game alone at the OpenXR
   Simulator. Stage 0 (flat picture in both eyes) runs at 60 FPS in the simulator. [verified-live 2026-11-24, b007]
-- Bridge to the engine half (plain C exports of our d3d11.dll): `ugvr_views` (eye views, positions relative to a
-  recentre point) and `ugvr_eye_next` (the next Present1 is this eye's picture; eye 0's real present is skipped).
-  [compile-verified 2026-11-24]
+- **True stereo (stage 1) [verified-live 2026-11-24, b010/b011, OpenXR Simulator]:** the proxy LoadLibrary's UGVR.dll
+  at the game's first Present1 and calls `ugvr_engine_attach`, which patches the stock UGameEngine vtable slot 39
+  (`Draw`, checked against the export and `??_7UGameEngine@@6BUObject@@@`) and URender slot 33 (`CreateMasterFrame`,
+  checked against the Render.dll export). Each frame the hooked Draw runs the stock Draw once per eye: FovAngle =
+  symmetric superset of the eye fov; Viewport SizeX/Y swapped to the eye rect (713x720 for the Quest 3 profile); the
+  CreateMasterFrame hook moves Loc/Rot to the eye (game yaw only + head orientation; eye offset x UUPerMetre). Each
+  eye's Draw ends in Present1, where the proxy copies that rect into the eye's shared texture (eye 0's real present is
+  skipped) and submits imageRect + the fov actually rendered. Measured: both eye images fresh every XR frame;
+  far-wall disparity right-vs-left -3..-7 px (corr 0.93-0.99); head yaw, pitch and roll followed with correct signs;
+  ~2.5% of game frames skip a busy eye texture.
+- Bridge exports of our d3d11.dll (plain C): `ugvr_views` (positions relative to a recentre point), `ugvr_eye_next`,
+  `ugvr_eye_rect`, `ugvr_jl_camera` (BeG0nE camera point).
+- With bEyeRect on, menus are laid out inside the eye rect and the menu reads mouse X scaled by rect/window width
+  (Confirm Quit's Yes at window x 0.29; route `quit-from-menu-vr.json`). [verified-live 2026-11-24, b011]
+- The first-person weapon is placed from ViewRotation (mouse pitch, not the head) and sits very close to the eyes:
+  strong disparity (> 200 px). Shots also follow ViewRotation. Both belong to the hands-on-weapons goal.
+  [measured 2026-11-24: picture + reader's script reading]
 - The OpenXR Simulator's LOCAL space puts the head at y = 1.7 m (head L(-0.032 1.700 0.000) at rest).
   [measured 2026-11-24, b007]
 
@@ -65,6 +81,15 @@ Every claim carries a tag saying how well it is known: [verified-live YYYY-MM-DD
   (route `recovery-run-normally.json`). [verified-live 2026-11-24]
 
 ## 5. Dead ends
+
+- **UGameEngine subclass as `GameEngine=` (UGVR.VRGameEngine, b008/b009):** the game crashed every time in
+  `UGameEngine::LoadMap` during Init (Engine.dll +0x1cf516, `this->GLevel` null) before any of our code ran. The
+  vtable matched the shipped one slot by slot. Cause [inferred-static, reader]: a native-only class with no .u file has
+  no linked script property chain, so the garbage collection inside LoadMap cannot see the engine's GLevel reference
+  and clears it. Data members also trip `sizeof(*this)==GetPropertiesSize()`. Use the attach model (vtable patch of the
+  stock engine). A stub UGVR.u subclass was not tried. [disproved 2026-11-24, n=2]
+- The OpenXR Simulator's `validate_stereo` screenshot timed out (5 s and 20 s) with this game running; disparity was
+  measured from the preview window instead (`dev-archive/tools/disparity.py`). [verified-live 2026-11-24]
 
 - b005: the proxy asked `dxgi.dll` for `D3D11CreateDevice` (rename slip) -> every device creation E_FAIL, game appError.
   Not a design dead end; fixed in b006. [verified-live 2026-11-24]

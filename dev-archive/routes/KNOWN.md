@@ -7,6 +7,7 @@ Only game facts: no paths, machine names or people.
 
 - 2026-11-24: Window: windowed 1280x720 = System64/Unreal.ini [WinDrv.WindowsClient] StartupFullscreen=False, WindowedViewportX=1280, WindowedViewportY=720; measured client 1280x720, screen stays 1920x1080. Window title is exactly 'Unreal'. Edit the ini only while the game is closed (UE1 writes it back on exit).
 - 2026-11-24: Intro flyby plays at launch; Esc opens the UMenu main menu (menu bar top-left: Game, Multiplayer, Options, Tools, Recording, Help). Game menu: New, Load, Save, Botmatch, Quit; Quit asks Confirm Quit Yes/No. In play, Esc then route quit-from-menu.json quits cleanly (SendInput clicks work).
+- 2026-11-24: VR mode (ugvr b011+, bEyeRect): the menu draws inside the 713x720 eye rect at the top-left of the window, and the menu reads mouse X scaled by rect/window width (0.557) while Y is unscaled. Use quit-from-menu-vr.json (Yes at x 0.29). Fix belongs to the VR-menus goal (menus on their own layer).
 
 ## Controls
 
