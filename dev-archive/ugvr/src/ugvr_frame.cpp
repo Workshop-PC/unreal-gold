@@ -26,6 +26,7 @@ static Shared g_eye[2];
 static ID3D11Texture2D* g_last[2] = { NULL, NULL };
 static XrEyeView g_last_view[2];
 static bool g_last_has_view[2] = { false, false };
+static int g_last_rect[2][2] = { { 0, 0 }, { 0, 0 } };   // w, h of the picture in each eye texture; 0 = the whole image
 static bool g_last_ok[2] = { false, false };
 static volatile LONG g_ready = 0;            // 1 once the session and the shared textures exist
 static volatile LONG g_have_picture = 0;
@@ -74,6 +75,7 @@ void stereo_capture_eye(int eye, ID3D11Texture2D* src) {
     if (S.gkm->AcquireSync(0, 0) != S_OK) { g_skipped++; return; }
     D3D11_TEXTURE2D_DESC sd, dd; src->GetDesc(&sd); S.g->GetDesc(&dd);
     D3D11_BOX box = { 0, 0, 0, sd.Width < dd.Width ? sd.Width : dd.Width, sd.Height < dd.Height ? sd.Height : dd.Height, 1 };
+    stereo_src_box(eye, &box, dd.Width, dd.Height);   // the eye's own rectangle of the backbuffer, when the engine set one
     g_gctx->CopySubresourceRegion(S.g, 0, 0, 0, 0, src, 0, &box);
     stereo_capture_commit(eye);          // the view goes with the picture, under the same mutex
     S.gkm->ReleaseSync(0);
@@ -96,12 +98,12 @@ static void xr_one_frame() {
                     g_xctx->CopyResource(g_last[e], g_eye[e].x);
                     XrEyeView sv[2];
                     g_last_has_view[e] = stereo_views_for_submit(sv);   // under the mutex: matches the picture
-                    if (g_last_has_view[e]) g_last_view[e] = sv[e];
+                    if (g_last_has_view[e]) { g_last_view[e] = sv[e]; stereo_rect_for_submit(e, &g_last_rect[e][0], &g_last_rect[e][1]); }
                     g_last_ok[e] = true;
                     g_eye[e].xkm->ReleaseSync(0);
                 }
                 if (!g_last_ok[e]) continue;
-                if (g_last_has_view[e]) xr_set_submit_view(e, g_last_view[e]);
+                if (g_last_has_view[e]) { xr_set_submit_view(e, g_last_view[e]); xr_set_submit_rect(e, g_last_rect[e][0], g_last_rect[e][1]); }
                 xr_submit_eye(e, g_xctx, g_last[e]);
             }
         if (++n % kLogEveryXrFrames == 0)

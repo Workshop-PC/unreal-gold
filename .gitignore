@@ -3,3 +3,9 @@ dev-archive/**/gen/
 dev-archive/**/build/
 dev-archive/**/deploy/
 __pycache__/
+dev-archive/**/*.dll
+dev-archive/**/*.exe
+dev-archive/**/*.map
+dev-archive/**/*.lib
+dev-archive/**/*.exp
+dev-archive/**/*.obj

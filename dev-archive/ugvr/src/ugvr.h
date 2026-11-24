@@ -44,5 +44,8 @@ void stereo_capture_commit(int eye);              // inside stereo_capture_eye, 
 bool stereo_views_for_submit(XrEyeView out[2]);   // XR thread: views of the newest committed eye pictures
 bool stereo_took_frame();                         // render thread at Present: this frame's eyes were captured
 void stereo_recenter();
-bool stereo_on_present(IDXGISwapChain* sc);        // game Present/Present1: capture a pending eye; true = skip the real present
+bool stereo_on_present(IDXGISwapChain* sc);
+void stereo_src_box(int eye, D3D11_BOX* box, UINT max_w, UINT max_h);   // render thread: narrow the copy to the eye rect
+void stereo_rect_for_submit(int eye, int* w, int* h);   // XR thread, under the eye mutex: w,h of the committed picture (0 = whole)
+void xr_set_submit_rect(int eye, int w, int h);          // imageRect extent for this frame; 0 = the whole image        // game Present/Present1: capture a pending eye; true = skip the real present
 void stereo_capture_eye(int eye, ID3D11Texture2D* src);   // ugvr_frame.cpp: render thread, game context

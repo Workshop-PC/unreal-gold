@@ -1,0 +1,29 @@
+{
+ "schema": "menu-o-matic/1",
+ "game": "Unreal Gold",
+ "window": "=Unreal",
+ "route": "quit",
+ "steps": [
+  {
+   "click": [
+    0.012,
+    0.01
+   ]
+  },
+  {
+   "click": [
+    0.018,
+    0.169
+   ]
+  },
+  {
+   "click": [
+    0.514,
+    0.528
+   ]
+  }
+ ],
+ "checkpoints": {},
+ "from": "mainmenu",
+ "to": "closed"
+}

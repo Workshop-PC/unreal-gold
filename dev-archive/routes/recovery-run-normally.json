@@ -1,0 +1,17 @@
+{
+ "schema": "menu-o-matic/1",
+ "game": "Unreal Gold",
+ "window": "Recovery",
+ "route": "recovery",
+ "steps": [
+  {
+   "click": [
+    0.5,
+    0.528
+   ]
+  }
+ ],
+ "checkpoints": {},
+ "from": "recovery-dialog",
+ "to": "launched"
+}

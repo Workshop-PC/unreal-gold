@@ -15,6 +15,7 @@
 // At that Present1 the backbuffer is copied into the eye's shared texture (stereo_capture_eye, ugvr_frame.cpp),
 // with the view it was rendered with; eye 0's real present is skipped, so the flat window shows the right eye.
 #include "ugvr.h"
+#include "begone/jitterlog.h"
 
 static CRITICAL_SECTION g_cs;
 static bool g_cs_ok = false;
@@ -22,6 +23,8 @@ static volatile LONG g_pending_eye = -1;       // set by the engine half before 
 static XrEyeView g_pending_view[2];            // what each eye is being rendered with (absolute LOCAL pose)
 static XrEyeView g_committed[2];               // the view that goes with each eye's newest captured picture
 static bool g_committed_ok[2] = { false, false };
+static int g_pending_rect[2][4];              // x y w h of each eye's picture in the backbuffer (w = 0: whole)
+static int g_committed_rect[2][2];           // w h of the picture now at (0,0) of the eye texture
 static bool g_origin_ok = false;
 static float g_origin[3] = { 0, 0, 0 };        // recentre point: eye midpoint at the first stereo frame
 static volatile LONG g_took = 0;               // eyes captured since the last flat-path check
@@ -74,9 +77,42 @@ extern "C" __declspec(dllexport) void ugvr_eye_next(int eye, const XrEyeView* re
     InterlockedExchange(&g_pending_eye, eye);
 }
 
+// Engine half, at the camera it gives eye 0 (BeG0nE Camera Jitter recorder, PROTOCOL 18): degrees and game units.
+extern "C" __declspec(dllexport) void ugvr_jl_camera(float yaw_deg, float pitch_deg, float roll_deg, float x, float y, float z) {
+    jl_camera_ypr(yaw_deg, pitch_deg, roll_deg, x, y, z);
+}
+
+// Engine half, before ugvr_eye_next: this eye is drawn into the rect (x, y, w, h) of the backbuffer (bEyeRect in UGVR).
+extern "C" __declspec(dllexport) void ugvr_eye_rect(int eye, int x, int y, int w, int h) {
+    if (eye < 0 || eye > 1) return;
+    lock();
+    g_pending_rect[eye][0] = x; g_pending_rect[eye][1] = y; g_pending_rect[eye][2] = w; g_pending_rect[eye][3] = h;
+    unlock();
+    static bool said = false;
+    if (!said) { said = true; ugvr_log("stereo: first eye rect from the engine half: eye %d (%d %d %d %d)", eye, x, y, w, h); }
+}
+
+void stereo_src_box(int eye, D3D11_BOX* box, UINT max_w, UINT max_h) {
+    lock();
+    const int* r = g_pending_rect[eye];
+    if (r[2] > 0 && r[3] > 0) {
+        box->left = r[0]; box->top = r[1];
+        box->right = r[0] + ((UINT)r[2] < max_w ? r[2] : max_w);
+        box->bottom = r[1] + ((UINT)r[3] < max_h ? r[3] : max_h);
+    }
+    unlock();
+}
+
+void stereo_rect_for_submit(int eye, int* w, int* h) {
+    lock();
+    *w = g_committed_rect[eye][0]; *h = g_committed_rect[eye][1];
+    unlock();
+}
+
 // Render thread, inside stereo_capture_eye, under that eye's keyed mutex.
 void stereo_capture_commit(int eye) {
     lock();
+    g_committed_rect[eye][0] = g_pending_rect[eye][2]; g_committed_rect[eye][1] = g_pending_rect[eye][3];
     g_committed[eye] = g_pending_view[eye];
     g_committed_ok[eye] = true;
     unlock();
@@ -90,8 +126,25 @@ bool stereo_views_for_submit(XrEyeView out[2]) {
     return ok;
 }
 
+// The engine half (UGVR.dll next to Unreal.exe) is loaded here, once, at the game's first present: that runs on the
+// game thread inside the stock UGameEngine::Draw, so the engine, viewport and renderer exist. It hooks Draw for the
+// frames after this one. engine_half=0 in ugvr.ini leaves it out (stage-0 behaviour: flat picture in both eyes).
+static void attach_engine_half() {
+    static bool tried = false;
+    if (tried) return;
+    tried = true;
+    if (!cfg_int("engine_half", 1)) { ugvr_log("engine half: off (engine_half=0)"); return; }
+    HMODULE h = LoadLibraryW(L"UGVR.dll");
+    typedef int (*AttachFn)();
+    AttachFn f = h ? (AttachFn)GetProcAddress(h, "ugvr_engine_attach") : NULL;
+    int ok = f ? f() : 0;
+    ugvr_log("engine half: UGVR.dll %s, attach %s (details in Unreal.log, 'UGVR:' lines)",
+             h ? "loaded" : "NOT loaded", f ? (ok ? "ok" : "REFUSED") : "export missing");
+}
+
 // Render thread, at the game's Present1, before the real present. Returns true when the real present must be skipped.
 bool stereo_on_present(IDXGISwapChain* sc) {
+    attach_engine_half();
     LONG eye = g_pending_eye;
     if (eye != 0 && eye != 1) return false;
     ID3D11Texture2D* bb = NULL;

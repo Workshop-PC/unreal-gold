@@ -115,7 +115,7 @@ bool xr_start(ID3D11Device** out_dev, int eye_w, int eye_h, DXGI_FORMAT fmt) {
         char rn[96] = "openxr-"; size_t k = 7;
         for (const char* c = ip.runtimeName; *c && k < sizeof rn - 1; c++) rn[k++] = (*c == ' ') ? '-' : (char)tolower((unsigned char)*c);
         rn[k] = 0;
-        jl_init("hard-reset-vr", rn);
+        jl_init("unreal-gold-vr", rn);
     }
     XrSystemGetInfo sg = { XR_TYPE_SYSTEM_GET_INFO }; sg.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
     if (!ok(xrGetSystem(g_inst, &sg, &g_sys), "xrGetSystem")) return false;
@@ -233,6 +233,9 @@ void xr_submit_eye(int eye, ID3D11DeviceContext* ctx, ID3D11Texture2D* src) {
     g_submitted[eye] = true;
 }
 
+// imageRect extent per eye for this frame (the engine half may render each eye into a smaller top-left rect)
+static int g_rect_w[2] = { 0, 0 }, g_rect_h[2] = { 0, 0 };
+
 void xr_end_frame() {
     if (!g_in_frame) return;
     g_in_frame = false;
@@ -249,6 +252,8 @@ void xr_end_frame() {
             pv[e].pose = sv.pose; pv[e].fov = sv.fov;
             pv[e].subImage.swapchain = g_eye[e].sc;
             pv[e].subImage.imageRect.extent = { g_eye[e].w, g_eye[e].h };
+            if (g_rect_w[e] > 0 && g_rect_h[e] > 0 && g_rect_w[e] <= g_eye[e].w && g_rect_h[e] <= g_eye[e].h)
+                pv[e].subImage.imageRect.extent = { g_rect_w[e], g_rect_h[e] };
         }
         layer.space = g_space; layer.viewCount = 2; layer.views = pv;
         ei.layerCount = 1; ei.layers = layers;
@@ -260,6 +265,11 @@ void xr_end_frame() {
     g_dbg++;
     g_render = false;
     g_submit_set[0] = g_submit_set[1] = false;
+}
+
+void xr_set_submit_rect(int eye, int w, int h) {
+    if (eye < 0 || eye > 1) return;
+    g_rect_w[eye] = w; g_rect_h[eye] = h;
 }
 
 void xr_set_submit_view(int eye, const XrEyeView& v) {
