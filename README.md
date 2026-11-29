@@ -1,5 +1,7 @@
 # unreal-gold
 
+**Work in progress.** A VR mod for Unreal Gold on OldUnreal's 227k patch. True stereo and early room-scale run in the OpenXR Simulator; not ready to play, nothing to download or try yet.
+
 | Folder | What it holds | Who edits it |
 | --- | --- | --- |
 | `dev-archive/` | the working source and its full history: code, test logs, evidence | the working sessions (/pd, /lm, /ms) |
