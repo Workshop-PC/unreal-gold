@@ -64,6 +64,26 @@ Every claim carries a tag saying how well it is known: [verified-live YYYY-MM-DD
 - The OpenXR Simulator's LOCAL space puts the head at y = 1.7 m (head L(-0.032 1.700 0.000) at rest).
   [measured 2026-11-24, b007]
 
+- **Room-scale v4 (b012) [verified-live 2026-12-01, n=2, OpenXR Simulator]:** walking the head moves the PlayerPawn
+  with collision (run 2: keys went only to the simulator, the game got none, and the pawn followed the head about 10 m
+  down NyLeve's start corridor to its end wall). At the wall the view stops: the head 0.2-0.4 m further in left the
+  left-eye picture unchanged (mean |diff| 1.7-4.1 against a still-scene floor of 3.7-6.5), and stepping the head back
+  0.15-0.18 m moved it at once (9.8-15.3), the residual used up before the pawn moves back. Unreal.log in both runs:
+  0 "head jumped" lines, 1 anchor reset at the start (pawn FemaleOne). v4 logs no pawn location or residual, so the
+  stop is measured from pictures; `dev-archive/tools/roomscale_check.py` sums up the log after Quit.
+- **The first-person weapon vanishes at a wall because the camera runs ahead of the pawn**
+  [measured 2026-12-01, n=2]: pressed against the wall with the residual at its 0.15 m limit, the gun was gone in both
+  runs; stepping the head back 0.15 m (residual used up, pawn unmoved) brought it back in the same spot. The stock
+  weapon is placed from `Owner.Location + CalcDrawOffset()` with no depth clear (227 `Weapon.RenderOverlays`,
+  [reported 2026-11-29, /gr]), so a camera 0.15 m ahead of the pawn ends up past the gun. Whether world depth also
+  hides it with the residual at 0 is the test with `RoomMaxResidual=0.0` (steps in the reader's note of 2026-12-01,
+  folded here: hold mouse pitch at 0, gun out, walk into a plain wall, compare 0.15 and 0.0 after a relaunch).
+- **A sanctioned per-eye seam exists in 227** [reported 2026-11-29, /gr, read in kwstasg/Unreal-Revived, study only,
+  no licence]: the viewport's protected `FViewportCallback* OutputDev`; Unreal Revived replaces it once at the end of
+  the render device's Init, loops the original `Draw` once per eye (FovAngle set per eye), and remaps menu `Click` /
+  `MousePosition` through the same object. An alternative to our UGameEngine vtable patch, and a route for the
+  menus-in-the-eye-rect row.
+
 ## 4. Settings and switches
 
 - Window: `Unreal.ini [WinDrv.WindowsClient] StartupFullscreen=False, WindowedViewportX=1280, WindowedViewportY=720`.
@@ -93,3 +113,8 @@ Every claim carries a tag saying how well it is known: [verified-live YYYY-MM-DD
 
 - b005: the proxy asked `dxgi.dll` for `D3D11CreateDevice` (rename slip) -> every device creation E_FAIL, game appError.
   Not a design dead end; fixed in b006. [verified-live 2026-11-24]
+
+- **A first ugvr launch can fail at ICBINDx11 SetupDevice with 0x08d4bf08** [measured 2026-11-24 by Gold Digger, n=1]:
+  `D3D11CreateDevice(flags 0x21)` returned E_FAIL nine times, and the next launch two minutes later, unchanged,
+  started. Read the `D3D11CreateDevice(...) ->` line in ugvr.log first; the "GetLastError 127" in Unreal.log is left
+  over from an earlier lookup (the proxy had found all 51 exports). Not seen in the 13 launches since.

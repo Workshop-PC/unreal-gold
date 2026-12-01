@@ -1,6 +1,7 @@
 {
  "seen": [
   "dev-archive/proxy-winmm/src/winmm_proxy.c",
+  "dev-archive/tools/roomscale_check.py",
   "dev-archive/tools/ugcon.py",
   "dev-archive/ugvr-native/UGVR.cpp",
   "dev-archive/ugvr-native/selftest.cpp",
@@ -14,5 +15,5 @@
   "dev-archive/ugvr/src/ugvr_xr.cpp"
  ],
  "next_id": 11,
- "current_session": "b2050b01-5da4-45f1-8905-805f6e3b2c39"
+ "current_session": "c456a504-3605-407d-a2b4-00435b0d3faf"
 }

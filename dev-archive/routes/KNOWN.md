@@ -17,6 +17,8 @@ Only game facts: no paths, machine names or people.
 - 2026-11-24: VR effects off: User.ini [Engine.PlayerPawn] Bob=0, bNoFlash=True; Unreal.ini ScreenFlashes=False. Held (console get Engine.PlayerPawn Bob = 0).
 - 2026-11-24: Renderer for VR: Unreal.ini [Engine.Engine] GameRenderDevice=ICBINDx11Drv.ICBINDx11RenderDevice (D3D11; shipped default XOpenGLDrv). Runs fine on this PC.
 - 2026-11-24: VR: our d3d11.dll proxy + System64/ugvr/ runs the OpenXR Simulator for this game only (runtime_json). The simulator preview window title starts 'OpenXR Simulator'; the game window '=Unreal' still takes Esc and the quit route.
+- 2026-12-01: The OpenXR Simulator moves its own head with WASD from GLOBAL key state: keys sent to the game window also walk the simulator's head (seen: 5 s of W to '=Unreal' put the head at z -10 m). For a head-only room-scale walk, hold W with the simulator window ('OpenXR Simulator...') in front: the game gets no key, so only room-scale moves the pawn. Small steps: the MCP set_head_pose (5-10 cm).
+- 2026-12-01: Unreal.log is written in 4 KB blocks: UGVR lines (attach, room-scale) appear only after Quit. Read it after closing; dev-archive/tools/roomscale_check.py sums it up (head jumped count, anchor resets, settings).
 
 ## Save spot
 
@@ -24,6 +26,7 @@ Only game facts: no paths, machine names or people.
 
 - 2026-11-24: Discord overlay injects into Unreal.exe on this PC (toast 'Use Discord from the overlay' seen 2026-11-24). It hooks the renderer; suspect it first if a renderer hook misbehaves.
 - 2026-11-24: After any crash/force-close, the next launch opens 'Unreal Recovery Mode' (window title contains 'Recovery') before the game: click 'Run Unreal' (route recovery-run-normally.json, click 0.5,0.528).
+- 2026-12-01: The simulator's capture_screenshot still times out with this game; Menu-o-matiC 'look "OpenXR Simulator" out.png' captures the preview (both eyes side by side; each eye's picture is its top-left 713/1280). Two captures of a still scene differ by 3.7-6.5 mean |diff| (flicker): compare against that floor.
 
 ## What failed
 
@@ -32,3 +35,4 @@ Only game facts: no paths, machine names or people.
 ## Tool ideas
 
 - 2026-11-24: 2026-11-24: Menu-o-matiC has no 'type a line of text' step; ugcon.py (unreal-gold dev-archive/tools) does it with Unicode SendInput. Worth a 'type' subcommand in mom.
+- 2026-12-01: A 'hold a key for N seconds' step in Menu-o-matiC (press only taps); done by hand this run with a 30-line SendInput script, the same need as ugcon.py's typing.
