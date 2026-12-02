@@ -3,7 +3,7 @@
 One line per lead: what it is, where it is (a link), when it was checked, and its status
 (`new` / `tried, worked` / `tried, did not work` / `not for us`). Only /gr edits this file.
 
-Last swept: 2026-11-29 (FULL, first pass, by /gr in /lanes:fullscan).
+Last swept: 2026-12-02 (CHECK-IN, by /gr in /lanes:fullscan); first FULL pass 2026-11-29.
 
 Everything below was read online (GitHub API, web search); nothing was cloned into the project, built, run or copied.
 Repos with no licence file are study-only. Longer write-ups: engine-research `inbox/2026-11-29-gr-*.md` (two drops)
@@ -59,3 +59,7 @@ Read Unreal Revived's `ModernVRInteraction.uc` (weapon wrap, head-collision fade
 the menu-mouse fix. The cheapest single test for the wall row is a launch with the room-scale residual set to 0.
 Because Unreal Revived already covers most rows on the same 227k_15 host, ask VR Workshop whether the project goes on
 or stays paused before building more.
+
+## Check-in 2026-12-02
+
+- Nothing new since 2026-11-29. Checked: OldUnreal Unreal-testing (newest still v227k_15, no commits or issues since), Unreal-PubSrc (no commits), metallicafan212/ICBINDx11Drv (last commit still the 2026-11-28 fullscreen fix), UnrealTournamentPatches (newest still v469f-rc7), UT99VulkanDrv (2026-11-28 Vulkan present-mode commits only, no VR change), XOpenGLDrv (none), kwstasg/Unreal-Revived (no commits, newest release still 0.9.0), GameOrDie007/Unreal-Gold-VR (still v1.0.9), SgtBilko76/Unreal-Gold-VR (still beta12); web and GitHub search for new UE1 / 227 VR work and the weapon-at-a-wall row. · checked 2026-12-02 · [reported]
